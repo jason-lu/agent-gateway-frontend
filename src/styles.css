@@ -728,6 +728,19 @@ a {
   padding: 0 8px 12px;
 }
 
+.session-group + .session-group {
+  margin-top: 4px;
+}
+
+.session-group-title {
+  padding: 12px 8px 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  color: var(--faint);
+}
+
 .session-row {
   display: flex;
   align-items: center;

@@ -2,6 +2,7 @@ import type {
   AdminLlmModelsResponse,
   AdminUserResponse,
   ChangePasswordRequest,
+  ContextStats,
   CreateInviteRequest,
   CreateSessionRequest,
   EmailSettingsRequest,
@@ -198,6 +199,9 @@ export const api = {
 
   /** Unfiltered message log (system prompts, summaries, tool traffic) for debug export. */
   rawHistory: (id: string) => request<RawMessage[]>(`/api/v1/sessions/${id}/messages/raw`),
+
+  /** Estimated token breakdown of the session's context, for the context panel. */
+  contextStats: (id: string) => request<ContextStats>(`/api/v1/sessions/${id}/context-stats`),
 
   send: (id: string, content: string, images?: string[]) =>
     request<MessageResponse>(`/api/v1/sessions/${id}/messages`, {

@@ -1918,3 +1918,125 @@ a {
     width: 0;
   }
 }
+
+/* ---- Context composition panel ---- */
+
+.context-panel {
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.context-panel-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: var(--chat-max);
+  margin: 0 auto;
+  padding: 9px 24px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.context-panel-toggle:hover {
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
+}
+
+.context-panel-total {
+  margin-left: auto;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.context-panel-caret {
+  transition: transform 0.15s ease;
+}
+
+.context-panel-caret.open {
+  transform: rotate(180deg);
+}
+
+.context-panel-body {
+  max-width: var(--chat-max);
+  margin: 0 auto;
+  padding: 2px 24px 14px;
+}
+
+.context-panel-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.context-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-sunk);
+  margin: 4px 0 12px;
+}
+
+.context-bar-seg {
+  height: 100%;
+  min-width: 2px;
+}
+
+.context-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.context-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.context-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.context-label {
+  flex: 1;
+}
+
+.context-tokens {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.context-share {
+  width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+.context-total-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}

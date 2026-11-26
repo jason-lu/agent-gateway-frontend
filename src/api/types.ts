@@ -82,6 +82,24 @@ export interface MessageResponse {
   usage?: TokenUsage | null
 }
 
+/**
+ * Estimated token breakdown of one session's context by content kind — the
+ * numbers behind the chat window's context panel. The five buckets partition
+ * what the next request would carry: standing prompts (system prompt, tool
+ * policy, memory preamble), the conversation (user/assistant turns plus the
+ * folded summary), tool-call traffic, and the tool definitions split into
+ * built-in (`skillTokens`) and MCP. Estimates use a rough text gauge, not a
+ * tokenizer; `totalTokens` is the five summed.
+ */
+export interface ContextStats {
+  promptTokens: number
+  historyTokens: number
+  toolCallTokens: number
+  skillTokens: number
+  mcpTokens: number
+  totalTokens: number
+}
+
 export interface HealthResponse {
   status: string
   llmConfigured: boolean

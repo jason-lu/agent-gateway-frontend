@@ -3,6 +3,7 @@ import { api, ApiError } from '../api/client'
 import { streamChat, type SseEvent } from '../api/sse'
 import type { HistoryMessage, LlmModelChoice, SessionResponse } from '../api/types'
 import { MessageContent } from './MessageContent'
+import { ContextPanel } from './ContextPanel'
 import { AuthImage } from './AuthImage'
 import { useVoiceInput } from '../voice/useVoiceInput'
 
@@ -46,6 +47,8 @@ export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps
   const [models, setModels] = useState<{ option: LlmModelChoice; label: string }[] | null>(null)
   const [choice, setChoice] = useState<LlmModelChoice | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
+  // Bumped after each turn / history load so the context panel refetches.
+  const [statsVersion, setStatsVersion] = useState(0)
   const abortRef = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -108,7 +111,10 @@ export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps
         setLoadError(err instanceof Error ? err.message : '加载历史失败')
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          setStatsVersion((v) => v + 1)
+        }
       })
 
     return () => {
@@ -263,6 +269,7 @@ export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps
     } finally {
       abortRef.current = null
       setSending(false)
+      setStatsVersion((v) => v + 1)
       textareaRef.current?.focus()
     }
   }, [sending, session.id, messages.length, onMessageCount, choice])
@@ -373,6 +380,8 @@ export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps
           </div>
         )}
       </div>
+
+      <ContextPanel sessionId={session.id} refreshKey={statsVersion} />
 
       <div className="composer-wrap">
         <div className="composer">

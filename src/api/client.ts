@@ -31,6 +31,9 @@ import type {
   RegisterRequest,
   ResetPasswordRequest,
   SessionResponse,
+  UsageGranularity,
+  UsageStatsResponse,
+  UsageUserSummary,
 } from './types'
 
 export class ApiError extends Error {
@@ -320,4 +323,31 @@ export const api = {
 
   updateProfile: (body: ProfileBody) =>
     request<ProfileResponse>('/api/v1/profile', { method: 'PUT', body: JSON.stringify(body) }),
+
+  /** The caller's own token consumption, bucketed by day or hour (Asia/Shanghai). */
+  usage: (params: UsageQuery) => request<UsageStatsResponse>(`/api/v1/usage${usageQuery(params)}`),
+
+  /** All-users consumption, or one user's when `user` is set (admin only). */
+  adminUsage: (params: UsageQuery & { user?: string }) =>
+    request<UsageStatsResponse>(`/api/v1/admin/usage${usageQuery(params)}`),
+
+  /** Per-user consumption summaries (largest total first) for the admin table. */
+  adminUsageUsers: (params: { from?: string; to?: string } = {}) =>
+    request<UsageUserSummary[]>(`/api/v1/admin/usage/users${usageQuery(params)}`),
+}
+
+export interface UsageQuery {
+  granularity?: UsageGranularity
+  from?: string
+  to?: string
+}
+
+function usageQuery(params: { granularity?: UsageGranularity; from?: string; to?: string; user?: string }): string {
+  const search = new URLSearchParams()
+  if (params.granularity) search.set('granularity', params.granularity)
+  if (params.from) search.set('from', params.from)
+  if (params.to) search.set('to', params.to)
+  if (params.user) search.set('user', params.user)
+  const encoded = search.toString()
+  return encoded ? `?${encoded}` : ''
 }

@@ -308,3 +308,47 @@ export interface MemoryListResponse {
 export interface MemoryUpdateBody {
   content: string
 }
+
+export type UsageGranularity = 'day' | 'hour'
+
+/**
+ * One time bucket of token consumption. `bucket` is the bucket start in
+ * Asia/Shanghai wall time: `yyyy-MM-dd` for day granularity, `yyyy-MM-dd'T'HH:00` for hour.
+ */
+export interface UsageBucket {
+  bucket: string
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  reasoningTokens: number
+  cachedTokens: number
+}
+
+/** Token sums over the whole queried window. */
+export interface UsageTotals {
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  reasoningTokens: number
+  cachedTokens: number
+}
+
+/** Token consumption over [from, to): the bucket series plus the window totals. */
+export interface UsageStatsResponse {
+  granularity: UsageGranularity
+  from: string
+  to: string
+  totals: UsageTotals
+  buckets: UsageBucket[]
+}
+
+/** Per-user consumption summary for the admin view; largest total first. */
+export interface UsageUserSummary {
+  username: string
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  reasoningTokens: number
+  cachedTokens: number
+  lastUsedAt: string | null
+}

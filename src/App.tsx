@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from './api/client'
 import type { HealthResponse, SessionResponse } from './api/types'
 import { AdminPage } from './admin/AdminPage'
@@ -12,6 +12,9 @@ import { ExportMenu } from './layout/ExportMenu'
 import { Sidebar } from './layout/Sidebar'
 import { UserMenu } from './layout/UserMenu'
 import { SettingsDialog } from './settings/SettingsDialog'
+
+// Lazy: echarts rides along and chat is the hot entry.
+const UsagePage = lazy(() => import('./usage/UsagePage').then((m) => ({ default: m.UsagePage })))
 
 const SELECTED_KEY = 'agent.selectedSession'
 const TITLES_KEY = 'agent.sessionTitles'
@@ -56,7 +59,7 @@ function Console({ username, onLogout }: { username: string; onLogout: () => voi
   const [sessions, setSessions] = useState<SessionResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(() => localStorage.getItem(SELECTED_KEY))
-  const [view, setView] = useState<'chat' | 'admin'>('chat')
+  const [view, setView] = useState<'chat' | 'usage' | 'admin'>('chat')
   const [health, setHealth] = useState<HealthResponse | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -235,27 +238,35 @@ function Console({ username, onLogout }: { username: string; onLogout: () => voi
           <div className="topbar-title">
             {view === 'admin'
               ? '管理'
-              : selected
-                ? selected.title || titles[selected.id] || '新会话'
-                : '未选择会话'}
+              : view === 'usage'
+                ? '用量统计'
+                : selected
+                  ? selected.title || titles[selected.id] || '新会话'
+                  : '未选择会话'}
           </div>
           <div className="topbar-spacer" />
-          {isAdmin ? (
-            <div className="topbar-nav">
-              <button
-                className={view === 'chat' ? 'active' : ''}
-                onClick={() => setView('chat')}
-              >
-                对话
-              </button>
+          <div className="topbar-nav">
+            <button
+              className={view === 'chat' ? 'active' : ''}
+              onClick={() => setView('chat')}
+            >
+              对话
+            </button>
+            <button
+              className={view === 'usage' ? 'active' : ''}
+              onClick={() => setView('usage')}
+            >
+              用量
+            </button>
+            {isAdmin ? (
               <button
                 className={view === 'admin' ? 'active' : ''}
                 onClick={() => setView('admin')}
               >
                 管理
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           {view === 'chat' ? (
             <ExportMenu session={selected} sessions={sessions} titles={titles} />
           ) : null}
@@ -270,6 +281,16 @@ function Console({ username, onLogout }: { username: string; onLogout: () => voi
 
         {view === 'admin' ? (
           <AdminPage />
+        ) : view === 'usage' ? (
+          <Suspense
+            fallback={
+              <div className="center-fill">
+                <span className="spinner" /> 加载中…
+              </div>
+            }
+          >
+            <UsagePage />
+          </Suspense>
         ) : selected ? (
           <ChatView
             key={selected.id}

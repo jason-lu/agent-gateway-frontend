@@ -193,6 +193,13 @@ export const api = {
   createSession: (body: CreateSessionRequest = {}) =>
     request<SessionResponse>('/api/v1/sessions', { method: 'POST', body: JSON.stringify(body) }),
 
+  /** Forks a new session through the given history index (inclusive); source stays untouched. */
+  branchSession: (id: string, atIndex: number) =>
+    request<SessionResponse>(`/api/v1/sessions/${id}/branch`, {
+      method: 'POST',
+      body: JSON.stringify({ atIndex }),
+    }),
+
   getSession: (id: string) => request<SessionResponse>(`/api/v1/sessions/${id}`),
 
   deleteSession: (id: string) =>

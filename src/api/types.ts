@@ -37,6 +37,14 @@ export interface CreateSessionRequest {
   systemPrompt?: string
 }
 
+/**
+ * Fork body: `atIndex` is an index into the history listing; the new session
+ * keeps every raw turn up to and including that one.
+ */
+export interface BranchSessionRequest {
+  atIndex: number
+}
+
 export interface HistoryMessage {
   role: Role
   content: string

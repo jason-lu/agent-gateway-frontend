@@ -1224,6 +1224,32 @@ a {
   color: var(--faint);
 }
 
+.msg-branch {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.msg:hover .msg-branch {
+  color: var(--muted);
+}
+
+.msg-branch:hover {
+  color: var(--accent);
+  background: var(--surface-sunk);
+}
+
+.msg-branch:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .msg-text {
   font-size: 14.5px;
   line-height: 1.68;

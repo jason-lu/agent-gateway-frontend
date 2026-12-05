@@ -35,15 +35,18 @@ interface ChatViewProps {
   session: SessionResponse
   onTitleHint: (sessionId: string, title: string) => void
   onMessageCount: (sessionId: string, count: number) => void
+  /** Hands a freshly forked session to the parent so it can open it. */
+  onBranched: (session: SessionResponse) => void
 }
 
-export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps) {
+export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: ChatViewProps) {
   const [messages, setMessages] = useState<UiMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [sending, setSending] = useState(false)
+  const [branching, setBranching] = useState(false)
   const [models, setModels] = useState<{ option: LlmModelChoice; label: string }[] | null>(null)
   const [choice, setChoice] = useState<LlmModelChoice | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
@@ -141,6 +144,27 @@ export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps
     abortRef.current?.abort()
     abortRef.current = null
   }, [])
+
+  /**
+   * Forks a new session through the message at {@code index} (history order,
+   * inclusive) and opens it. The source session is untouched.
+   */
+  const branchFrom = useCallback(
+    async (index: number) => {
+      if (sending || branching || loading) return
+      setBranching(true)
+      setLoadError(null)
+      try {
+        const created = await api.branchSession(session.id, index)
+        onBranched(created)
+      } catch (err) {
+        setLoadError(err instanceof Error ? `分叉失败：${err.message}` : '分叉失败')
+      } finally {
+        setBranching(false)
+      }
+    },
+    [sending, branching, loading, session.id, onBranched],
+  )
 
   const removeAttachment = useCallback((id: string) => {
     setAttachments((prev) => prev.filter((a) => a.id !== id))
@@ -359,6 +383,17 @@ export function ChatView({ session, onTitleHint, onMessageCount }: ChatViewProps
                   <div className="msg-head">
                     <span className="msg-author">{m.role === 'user' ? '你' : 'Agent'}</span>
                     {m.streaming ? <span className="msg-time">正在生成</span> : null}
+                    {!m.streaming && !sending && !loading ? (
+                      <button
+                        type="button"
+                        className="msg-branch"
+                        onClick={() => void branchFrom(i)}
+                        disabled={branching}
+                        title="保留到这条消息（含），另开一条会话继续"
+                      >
+                        {branching ? '分叉中…' : '从这里分叉'}
+                      </button>
+                    ) : null}
                   </div>
                   {m.role === 'assistant' ? (
                     <MessageContent text={m.content} streaming={m.streaming} />

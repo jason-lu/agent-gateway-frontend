@@ -146,15 +146,20 @@ function Console({ username, onLogout }: { username: string; onLogout: () => voi
     setView('chat')
   }, [])
 
+  /** Puts a server-created session (create / branch) at the top of the list and opens it. */
+  const adoptSession = useCallback((created: SessionResponse) => {
+    setSessions((prev) => [created, ...prev])
+    setSelectedId(created.id)
+    localStorage.setItem(SELECTED_KEY, created.id)
+    setView('chat')
+  }, [])
+
   const handleCreate = useCallback(
     async (systemPrompt?: string) => {
       const created = await api.createSession(systemPrompt ? { systemPrompt } : {})
-      setSessions((prev) => [created, ...prev])
-      setSelectedId(created.id)
-      localStorage.setItem(SELECTED_KEY, created.id)
-      setView('chat')
+      adoptSession(created)
     },
-    [],
+    [adoptSession],
   )
 
   const handleDelete = useCallback(
@@ -297,6 +302,7 @@ function Console({ username, onLogout }: { username: string; onLogout: () => voi
             session={selected}
             onTitleHint={handleTitleHint}
             onMessageCount={handleMessageCount}
+            onBranched={adoptSession}
           />
         ) : (
           <div className="center-fill">

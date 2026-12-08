@@ -5,6 +5,7 @@ import type { HistoryMessage, LlmModelChoice, SessionResponse } from '../api/typ
 import { MessageContent } from './MessageContent'
 import { ContextPanel } from './ContextPanel'
 import { AuthImage } from './AuthImage'
+import { ImageLightbox } from './ImageLightbox'
 import { useVoiceInput } from '../voice/useVoiceInput'
 
 interface UiMessage {
@@ -52,6 +53,8 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
   const [modelError, setModelError] = useState<string | null>(null)
   // Bumped after each turn / history load so the context panel refetches.
   const [statsVersion, setStatsVersion] = useState(0)
+  // Source of the image opened in the fullscreen preview, if any.
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -402,7 +405,15 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
                       {m.images?.length ? (
                         <div className="msg-images">
                           {m.images.map((src, j) => (
-                            <AuthImage className="msg-image" key={j} src={src} />
+                            <button
+                              type="button"
+                              className="msg-image-btn"
+                              key={j}
+                              title="查看原图"
+                              onClick={() => setLightboxSrc(src)}
+                            >
+                              <AuthImage className="msg-image" src={src} />
+                            </button>
                           ))}
                         </div>
                       ) : null}
@@ -608,6 +619,9 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
           </div>
         </div>
       </div>
+      {lightboxSrc ? (
+        <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
+      ) : null}
     </>
   )
 }

@@ -3,6 +3,7 @@ import { api, ApiError } from '../api/client'
 import { streamChat, type SseEvent } from '../api/sse'
 import type { HistoryMessage, LlmModelChoice, SessionResponse } from '../api/types'
 import { MessageContent } from './MessageContent'
+import { ToolCallList, type UiToolCall } from './ToolCallList'
 import { ContextPanel } from './ContextPanel'
 import { AuthImage } from './AuthImage'
 import { ImageLightbox } from './ImageLightbox'
@@ -14,6 +15,8 @@ interface UiMessage {
   images?: string[]
   streaming?: boolean
   error?: boolean
+  /** Live tool calls reported on this turn; stream-only, never reloaded from history. */
+  tools?: UiToolCall[]
 }
 
 /** A staged image: local preview name plus the data URL sent to the gateway. */
@@ -245,10 +248,35 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
         return next
       })
 
+    /** Upserts one live tool row onto the streaming assistant turn. */
+    const patchTools = (tool: UiToolCall) =>
+      setMessages((prev) => {
+        const next = [...prev]
+        for (let i = next.length - 1; i >= 0; i--) {
+          if (next[i].role === 'assistant') {
+            const tools = [...(next[i].tools ?? [])]
+            const idx = tools.findIndex((t) => t.id === tool.id)
+            if (idx >= 0) tools[idx] = { ...tools[idx], ...tool }
+            else tools.push(tool)
+            next[i] = { ...next[i], tools }
+            break
+          }
+        }
+        return next
+      })
+
     const handleEvent = (event: SseEvent) => {
       if (event.type === 'delta') {
         acc += event.text
         patchAssistant({ content: acc })
+      } else if (event.type === 'tool') {
+        patchTools({
+          id: event.id,
+          name: event.name,
+          status: event.phase === 'end' ? (event.error ? 'error' : 'ok') : 'running',
+          arguments: event.arguments,
+          result: event.result,
+        })
       } else if (event.type === 'done') {
         settled = true
         acc = event.reply
@@ -399,7 +427,10 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
                     ) : null}
                   </div>
                   {m.role === 'assistant' ? (
-                    <MessageContent text={m.content} streaming={m.streaming} />
+                    <>
+                      {m.tools?.length ? <ToolCallList tools={m.tools} /> : null}
+                      <MessageContent text={m.content} streaming={m.streaming} />
+                    </>
                   ) : (
                     <div className="msg-text">
                       {m.images?.length ? (

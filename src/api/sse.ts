@@ -6,6 +6,15 @@ export type SseEvent =
   | { type: 'done'; reply: string; usage?: TokenUsage | null }
   | { type: 'error'; message: string }
   | { type: 'moderation'; action: string; category: string; direction: string }
+  | {
+      type: 'tool'
+      id: string
+      name: string
+      phase: 'start' | 'end'
+      arguments?: string
+      result?: string
+      error?: boolean
+    }
 
 /**
  * The gateway streams chat over a POST with a JSON body, so the browser's native
@@ -84,6 +93,16 @@ export async function streamChat(
         action: typeof data.action === 'string' ? data.action : 'blocked',
         category: typeof data.category === 'string' ? data.category : '',
         direction: typeof data.direction === 'string' ? data.direction : '',
+      })
+    } else if (event === 'tool') {
+      onEvent({
+        type: 'tool',
+        id: typeof data.id === 'string' ? data.id : '',
+        name: typeof data.name === 'string' ? data.name : '',
+        phase: data.phase === 'end' ? 'end' : 'start',
+        arguments: typeof data.arguments === 'string' ? data.arguments : undefined,
+        result: typeof data.result === 'string' ? data.result : undefined,
+        error: data.error === true,
       })
     }
   }

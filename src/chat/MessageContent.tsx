@@ -494,35 +494,72 @@ function fileArtifactLink(key: number, href: string, label: string): ReactNode {
   return <FileArtifactLink key={key} href={href} label={label} />
 }
 
+/** Badge text and colour family per file type; unknown types get a neutral badge. */
+const FILE_KINDS: Record<string, { badge: string; kind: string }> = {
+  docx: { badge: 'DOC', kind: 'word' },
+  doc: { badge: 'DOC', kind: 'word' },
+  odt: { badge: 'ODT', kind: 'word' },
+  rtf: { badge: 'RTF', kind: 'word' },
+  xlsx: { badge: 'XLS', kind: 'excel' },
+  xls: { badge: 'XLS', kind: 'excel' },
+  ods: { badge: 'ODS', kind: 'excel' },
+  csv: { badge: 'CSV', kind: 'excel' },
+  pptx: { badge: 'PPT', kind: 'ppt' },
+  ppt: { badge: 'PPT', kind: 'ppt' },
+  odp: { badge: 'ODP', kind: 'ppt' },
+  pdf: { badge: 'PDF', kind: 'pdf' },
+}
+
+function fileKind(label: string, href: string) {
+  const name = /\.[a-z0-9]+$/i.test(label) ? label : href.split(/[?#]/)[0]
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  return FILE_KINDS[ext] ?? { badge: (ext.slice(0, 4) || 'FILE').toUpperCase(), kind: 'other' }
+}
+
 /**
- * File artifact link: no navigation (a plain href cannot carry the JWT).
- * Office files and PDFs open in the preview modal; anything else downloads
- * through the authenticated API.
+ * File artifact chip: type badge, name, and explicit 预览 / 下载 buttons, so it
+ * is obvious the file can be opened. No navigation (a plain href cannot carry
+ * the JWT); the name itself previews when possible, otherwise downloads.
  */
 function FileArtifactLink({ href, label }: { href: string; label: string }) {
   const [previewing, setPreviewing] = useState(false)
   const previewable = isPreviewableArtifact(href)
   const closePreview = useCallback(() => setPreviewing(false), [])
+  const { badge, kind } = fileKind(label, href)
+  const download = () => {
+    void downloadAuthedFile(href).catch((err) => {
+      console.error('artifact download failed', err)
+      const reason = err instanceof Error ? err.message : String(err)
+      alert(`文件下载失败：${reason}`)
+    })
+  }
   return (
     <>
-      <a
-        href={href}
-        title={previewable ? '点击预览' : '点击下载'}
-        onClick={(e) => {
-          e.preventDefault()
-          if (previewable) {
-            setPreviewing(true)
-            return
-          }
-          void downloadAuthedFile(href).catch((err) => {
-            console.error('artifact download failed', err)
-            const reason = err instanceof Error ? err.message : String(err)
-            alert(`文件下载失败：${reason}`)
-          })
-        }}
-      >
-        {label}
-      </a>
+      <span className={`file-chip file-chip-${kind}`}>
+        <span className="file-chip-badge" aria-hidden="true">
+          {badge}
+        </span>
+        <a
+          className="file-chip-name"
+          href={href}
+          title={previewable ? `预览 ${label}` : `下载 ${label}`}
+          onClick={(e) => {
+            e.preventDefault()
+            if (previewable) setPreviewing(true)
+            else download()
+          }}
+        >
+          {label}
+        </a>
+        {previewable ? (
+          <button type="button" className="file-chip-action" onClick={() => setPreviewing(true)}>
+            预览
+          </button>
+        ) : null}
+        <button type="button" className="file-chip-action" onClick={download}>
+          下载
+        </button>
+      </span>
       {previewing ? <FilePreview href={href} label={label} onClose={closePreview} /> : null}
     </>
   )

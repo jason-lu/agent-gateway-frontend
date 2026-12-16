@@ -1,6 +1,7 @@
-import { Fragment, type ReactNode } from 'react'
-import { artifactFileLabel, downloadAuthedFile, isFileArtifactUrl } from '../lib/export'
+import { Fragment, useCallback, useState, type ReactNode } from 'react'
+import { artifactFileLabel, downloadAuthedFile, isFileArtifactUrl, isPreviewableArtifact } from '../lib/export'
 import { CodeHighlight } from './CodeHighlight'
+import { FilePreview } from './FilePreview'
 import { MathFormula } from './MathFormula'
 import { MermaidDiagram } from './MermaidDiagram'
 
@@ -489,25 +490,40 @@ function renderProse(text: string): ReactNode[] {
   })
 }
 
-/**
- * File artifact link: no navigation — the click downloads through the
- * authenticated API (a plain href cannot carry the JWT).
- */
 function fileArtifactLink(key: number, href: string, label: string): ReactNode {
+  return <FileArtifactLink key={key} href={href} label={label} />
+}
+
+/**
+ * File artifact link: no navigation (a plain href cannot carry the JWT).
+ * Office files and PDFs open in the preview modal; anything else downloads
+ * through the authenticated API.
+ */
+function FileArtifactLink({ href, label }: { href: string; label: string }) {
+  const [previewing, setPreviewing] = useState(false)
+  const previewable = isPreviewableArtifact(href)
+  const closePreview = useCallback(() => setPreviewing(false), [])
   return (
-    <a
-      key={key}
-      href={href}
-      onClick={(e) => {
-        e.preventDefault()
-        void downloadAuthedFile(href).catch((err) => {
-          console.error('artifact download failed', err)
-          const reason = err instanceof Error ? err.message : String(err)
-          alert(`文件下载失败：${reason}`)
-        })
-      }}
-    >
-      {label}
-    </a>
+    <>
+      <a
+        href={href}
+        title={previewable ? '点击预览' : '点击下载'}
+        onClick={(e) => {
+          e.preventDefault()
+          if (previewable) {
+            setPreviewing(true)
+            return
+          }
+          void downloadAuthedFile(href).catch((err) => {
+            console.error('artifact download failed', err)
+            const reason = err instanceof Error ? err.message : String(err)
+            alert(`文件下载失败：${reason}`)
+          })
+        }}
+      >
+        {label}
+      </a>
+      {previewing ? <FilePreview href={href} label={label} onClose={closePreview} /> : null}
+    </>
   )
 }

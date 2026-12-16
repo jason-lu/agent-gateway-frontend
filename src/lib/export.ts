@@ -146,6 +146,39 @@ export async function downloadAuthedFile(href: string): Promise<void> {
   URL.revokeObjectURL(objectUrl)
 }
 
+const PREVIEW_PATH = '/api/v1/previews/'
+const PREVIEWABLE = new Set(['docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt', 'odt', 'ods', 'odp', 'rtf', 'pdf'])
+
+/** True for artifacts the server can render as a PDF preview (Office files and PDFs). */
+export function isPreviewableArtifact(href: string): boolean {
+  const path = artifactPath(href)
+  if (!path) return false
+  const ext = path.split(/[?#]/)[0].split('.').pop()?.toLowerCase() ?? ''
+  return PREVIEWABLE.has(ext)
+}
+
+/**
+ * Fetches the PDF preview of an artifact (`/api/v1/previews/...`, same name as
+ * the download). The first request for an Office file converts it on the
+ * server, which can take several seconds.
+ */
+export async function fetchArtifactPreview(href: string, signal?: AbortSignal): Promise<Blob> {
+  const path = artifactPath(href)
+  if (!path) throw new Error(`not an artifact url: ${href}`)
+  const response = await fetchWithAuth(PREVIEW_PATH + path.slice(ARTIFACT_PATH.length), { signal })
+  if (!response.ok) {
+    const reason: Record<number, string> = {
+      404: '文件不存在或预览未启用',
+      413: '文件太大，无法预览',
+      415: '该文件类型不支持预览',
+      502: '服务器转换失败',
+      503: '预览服务繁忙，请稍后再试',
+    }
+    throw new Error(reason[response.status] ?? `预览失败：HTTP ${response.status}`)
+  }
+  return response.blob()
+}
+
 /** @return the artifact path (plus query) on the page origin, or {@code null} when not an artifact URL */
 function artifactPath(href: string): string | null {
   const trimmed = href.trim()

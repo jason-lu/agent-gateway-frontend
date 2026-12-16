@@ -14,6 +14,19 @@ export type SseEvent =
       arguments?: string
       result?: string
       error?: boolean
+      /** Set when a sub-agent made the call (absent for the main chat's own tools). */
+      agentId?: string
+      runId?: string
+    }
+  | {
+      /** A sub-agent delegation started or finished. */
+      type: 'agent'
+      runId: string
+      agentId: string
+      phase: 'start' | 'end'
+      task: string
+      resultPreview?: string
+      error?: string
     }
 
 /**
@@ -103,6 +116,18 @@ export async function streamChat(
         arguments: typeof data.arguments === 'string' ? data.arguments : undefined,
         result: typeof data.result === 'string' ? data.result : undefined,
         error: data.error === true,
+        agentId: typeof data.agentId === 'string' ? data.agentId : undefined,
+        runId: typeof data.runId === 'string' ? data.runId : undefined,
+      })
+    } else if (event === 'agent' && typeof data.runId === 'string' && typeof data.agentId === 'string') {
+      onEvent({
+        type: 'agent',
+        runId: data.runId,
+        agentId: data.agentId,
+        phase: data.phase === 'end' ? 'end' : 'start',
+        task: typeof data.task === 'string' ? data.task : '',
+        resultPreview: typeof data.resultPreview === 'string' ? data.resultPreview : undefined,
+        error: typeof data.error === 'string' ? data.error : undefined,
       })
     }
   }

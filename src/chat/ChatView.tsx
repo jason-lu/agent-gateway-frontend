@@ -3,7 +3,7 @@ import { api, ApiError } from '../api/client'
 import { streamChat, type SseEvent } from '../api/sse'
 import type { HistoryMessage, LlmModelChoice, SessionResponse } from '../api/types'
 import { MessageContent } from './MessageContent'
-import { ToolCallList, type UiToolCall } from './ToolCallList'
+import { ToolCallList, type UiAgentRun, type UiToolCall } from './ToolCallList'
 import { ContextPanel } from './ContextPanel'
 import { AuthImage } from './AuthImage'
 import { ImageLightbox } from './ImageLightbox'
@@ -17,6 +17,8 @@ interface UiMessage {
   error?: boolean
   /** Live tool calls reported on this turn; stream-only, never reloaded from history. */
   tools?: UiToolCall[]
+  /** Sub-agent delegations reported on this turn; stream-only like {@link tools}. */
+  agents?: UiAgentRun[]
 }
 
 /** A staged image: local preview name plus the data URL sent to the gateway. */
@@ -265,17 +267,47 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
         return next
       })
 
+    /** Upserts one sub-agent run onto the streaming assistant turn. */
+    const patchAgents = (run: UiAgentRun) =>
+      setMessages((prev) => {
+        const next = [...prev]
+        for (let i = next.length - 1; i >= 0; i--) {
+          if (next[i].role === 'assistant') {
+            const agents = [...(next[i].agents ?? [])]
+            const idx = agents.findIndex((a) => a.runId === run.runId)
+            if (idx >= 0) agents[idx] = { ...agents[idx], ...run }
+            else agents.push(run)
+            next[i] = { ...next[i], agents }
+            break
+          }
+        }
+        return next
+      })
+
     const handleEvent = (event: SseEvent) => {
       if (event.type === 'delta') {
         acc += event.text
         patchAssistant({ content: acc })
       } else if (event.type === 'tool') {
         patchTools({
-          id: event.id,
+          // Sub-agent call ids come from a different model conversation; keep them
+          // apart from the main chat's ids.
+          id: event.runId ? `${event.runId}:${event.id}` : event.id,
           name: event.name,
           status: event.phase === 'end' ? (event.error ? 'error' : 'ok') : 'running',
           arguments: event.arguments,
           result: event.result,
+          agentId: event.agentId,
+          runId: event.runId,
+        })
+      } else if (event.type === 'agent') {
+        patchAgents({
+          runId: event.runId,
+          agentId: event.agentId,
+          status: event.phase === 'end' ? (event.error ? 'error' : 'ok') : 'running',
+          task: event.task,
+          resultPreview: event.resultPreview,
+          error: event.error,
         })
       } else if (event.type === 'done') {
         settled = true
@@ -428,7 +460,7 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
                   </div>
                   {m.role === 'assistant' ? (
                     <>
-                      {m.tools?.length ? <ToolCallList tools={m.tools} /> : null}
+                      {m.tools?.length ? <ToolCallList tools={m.tools} agents={m.agents} /> : null}
                       <MessageContent text={m.content} streaming={m.streaming} />
                     </>
                   ) : (

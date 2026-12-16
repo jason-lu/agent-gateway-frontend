@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "echarts": "^6.1.0",
+    "highlight.js": "^11.13.0",
     "katex": "^0.18.10",
     "mermaid": "^12.3.0",
     "react": "^18.3.1",

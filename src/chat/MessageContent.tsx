@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { artifactFileLabel, downloadAuthedFile, isFileArtifactUrl } from '../lib/export'
+import { CodeHighlight } from './CodeHighlight'
 import { MathFormula } from './MathFormula'
 import { MermaidDiagram } from './MermaidDiagram'
 
@@ -8,8 +9,9 @@ import { MermaidDiagram } from './MermaidDiagram'
  * become real diagrams once closed); the prose around them is parsed as
  * markdown (headings, tables, lists, quotes, rules, links and inline
  * code/bold/italic). TeX math is recognized too — `$$…$$` / `\[…\]` blocks and
- * `$…$` / `\(…\)` inline — and typeset with KaTeX. Deliberately
- * dependency-free aside from those two lazy-loaded renderers — a small
+ * `$…$` / `\(…\)` inline — and typeset with KaTeX; code fences with a known
+ * language are highlighted by highlight.js. Deliberately dependency-free aside
+ * from those lazy-loaded renderers — a small
  * line-based parser covers what LLM answers actually emit. An unterminated
  * fence or math block (still streaming) renders as raw source.
  */
@@ -53,7 +55,7 @@ function CodeCard({ lang, content }: { lang: string; content: string }) {
         <span>{lang || 'code'}</span>
       </div>
       <pre>
-        <code>{content}</code>
+        <CodeHighlight lang={lang} code={content} />
       </pre>
     </div>
   )

@@ -13,7 +13,7 @@ interface Bucket {
 const BUCKETS: Bucket[] = [
   { key: 'toolCallTokens', label: '工具调用', hint: '历史里的工具结果与调用参数', color: '#b06a12' },
   { key: 'promptTokens', label: '提示词', hint: '系统提示、工具策略与记忆前导块', color: '#3d4ee8' },
-  { key: 'skillTokens', label: 'skill', hint: '内置工具（exec、web_search、memory 等）的定义', color: '#7c3aed' },
+  { key: 'skillTokens', label: 'skill', hint: '内置工具（web_search、memory 等）的定义', color: '#7c3aed' },
   { key: 'mcpTokens', label: 'mcp', hint: 'MCP 工具的定义', color: '#0d9488' },
   { key: 'historyTokens', label: '会话历史', hint: '用户/助手对话轮与折叠摘要', color: '#2e7d4f' },
 ]

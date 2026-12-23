@@ -4,10 +4,10 @@ import { api, ApiError } from '../api/client'
 const KEY_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/
 
 /**
- * Per-user tool credentials: GH_TOKEN and friends, injected only into this
- * user's exec runs (and materialized to .secrets/<KEY> inside the user's
- * workspace for file-based tools such as gcloud --key-file). Values are stored
- * server-side and never echoed back — only the mask placeholder is.
+ * Per-user tool credentials. GH_TOKEN (or GITHUB_TOKEN) enables this user's own
+ * GitHub MCP tools; other keys are stored but nothing uses them at the moment.
+ * Values are stored server-side and never echoed back — only the mask
+ * placeholder is.
  */
 export function ToolEnvSection() {
   const [entries, setEntries] = useState<Record<string, string> | null>(null)
@@ -50,7 +50,7 @@ export function ToolEnvSection() {
       await api.saveToolEnv(key, value)
       setNewKey('')
       setNewValue('')
-      setOkMessage(key + ' 已保存，只在你的命令环境里生效')
+      setOkMessage(key + ' 已保存，只对你自己的账号生效')
       await reload()
     } catch (err) {
       setFormError(err instanceof ApiError || err instanceof Error ? err.message : '保存失败')
@@ -74,11 +74,9 @@ export function ToolEnvSection() {
   return (
     <div className="settings-pane">
       <p className="dialog-sub">
-        这里绑定的凭据（如 GH_TOKEN、GCLOUD_SA_KEY）只注入到你自己账号的命令执行环境，
-        不会出现在其他人的会话里，也永远不会回显到页面或聊天。值同时会写入你工作区的
-        .secrets/&lt;键名&gt; 文件，方便 gcloud 这类需要密钥文件的工具直接使用。
-        绑定 GH_TOKEN 后还会自动获得你自己的 GitHub MCP 工具——共享的 GitHub 连接已下线，
-        每个人用自己的 token 访问自己的仓库。
+        绑定 GH_TOKEN 后会自动获得你自己的 GitHub MCP 工具——共享的 GitHub 连接已下线，
+        每个人用自己的 token 访问自己的仓库。凭据只对你自己的账号生效，也不会回显到页面。
+        命令执行功能已暂时下线，GH_TOKEN / GITHUB_TOKEN 以外的凭据目前不会被使用。
       </p>
 
       {listError ? <div className="error-banner">{listError}</div> : null}
@@ -109,7 +107,7 @@ export function ToolEnvSection() {
           type="password"
           value={newValue}
           maxLength={16384}
-          placeholder="粘贴 token 或密钥 JSON"
+          placeholder="粘贴 token"
           onChange={(e) => setNewValue(e.target.value)}
         />
       </div>
@@ -123,8 +121,7 @@ export function ToolEnvSection() {
           <div className="mcp-empty">加载中…</div>
         ) : Object.keys(entries).length === 0 ? (
           <div className="mcp-empty">
-            还没有绑定凭据。绑定 GH_TOKEN 后，你在会话里让助手执行 gh 命令时用的就是你自己的
-            GitHub 身份。
+            还没有绑定凭据。绑定 GH_TOKEN 后，助手在会话里访问 GitHub 时用的就是你自己的身份。
           </div>
         ) : (
           Object.keys(entries)

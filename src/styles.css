@@ -1521,6 +1521,87 @@ a {
   margin-top: 4px;
 }
 
+/* permission prompt: the turn waits for this */
+
+.permission {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: 13px;
+  min-width: 0;
+}
+
+.permission-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--ink);
+}
+
+.permission-time {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.permission-call {
+  margin-top: 10px;
+}
+
+.permission-call + .permission-call {
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+
+.permission-what {
+  overflow-wrap: anywhere;
+}
+
+.permission-what code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.permission-args {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  max-height: 280px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunk);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.permission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.permission-chosen {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.permission-deny-all {
+  margin-top: 10px;
+}
+
+.permission-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--danger);
+}
+
 /* sub-agent activity nested under its delegate_<id> tool row */
 
 .agent-run {

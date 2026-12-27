@@ -585,7 +585,8 @@ a {
   color: #9a6a12;
 }
 
-.mcp-status-disconnected {
+.mcp-status-disconnected,
+.mcp-status-unsupported {
   background: var(--danger-soft);
   color: var(--danger);
 }

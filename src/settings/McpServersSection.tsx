@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { SECRET_MASK } from '../api/types'
-import type { McpServerResponse, McpServerRequest, McpTransport } from '../api/types'
+import type { McpServerResponse, McpServerRequest } from '../api/types'
 
 interface KvRow {
   key: string
@@ -11,12 +11,8 @@ interface KvRow {
 interface EditorState {
   mode: 'create' | 'edit'
   name: string
-  transport: McpTransport
-  command: string
-  argsText: string
   url: string
   enabled: boolean
-  envRows: KvRow[]
   headerRows: KvRow[]
 }
 
@@ -51,12 +47,8 @@ export function McpServersSection() {
     setEditor({
       mode: 'create',
       name: '',
-      transport: 'stdio',
-      command: '',
-      argsText: '',
       url: '',
       enabled: true,
-      envRows: [],
       headerRows: [],
     })
   }
@@ -66,12 +58,8 @@ export function McpServersSection() {
     setEditor({
       mode: 'edit',
       name: server.name,
-      transport: server.transport,
-      command: server.command ?? '',
-      argsText: (server.args ?? []).join('\n'),
       url: server.url ?? '',
       enabled: server.enabled,
-      envRows: toRows(server.env),
       headerRows: toRows(server.headers),
     })
   }
@@ -83,26 +71,16 @@ export function McpServersSection() {
       setFormError('请填写名称')
       return
     }
-    if (editor.transport === 'http') {
-      const urlError = checkHttpUrl(editor.url)
-      if (urlError) {
-        setFormError(urlError)
-        return
-      }
+    const urlError = checkHttpUrl(editor.url)
+    if (urlError) {
+      setFormError(urlError)
+      return
     }
     const body: McpServerRequest = {
       name,
-      transport: editor.transport,
-      command: editor.transport === 'stdio' ? editor.command.trim() : null,
-      args:
-        editor.transport === 'stdio'
-          ? editor.argsText
-              .split('\n')
-              .map((line) => line.trim())
-              .filter(Boolean)
-          : [],
-      env: toMap(editor.envRows),
-      url: editor.transport === 'http' ? editor.url.trim() : null,
+      transport: 'http',
+      url: editor.url.trim(),
+      env: {},
       headers: toMap(editor.headerRows),
       enabled: editor.enabled,
     }
@@ -135,13 +113,11 @@ export function McpServersSection() {
     try {
       await api.updateMcpServer(server.name, {
         name: server.name,
-        transport: server.transport,
-        command: server.command,
-        args: server.args ?? [],
+        transport: 'http',
+        url: server.url ?? '',
+        env: {},
         // The masked listing round-trips cleanly: the mask means "keep stored",
         // so this only flips the enabled flag.
-        env: server.env,
-        url: server.url,
         headers: server.headers,
         enabled: !server.enabled,
       })
@@ -156,6 +132,7 @@ export function McpServersSection() {
       <p className="dialog-sub">
         这里的 MCP 服务器只属于你的账号：配置与凭据不会出现在其他用户的工具列表里。
         含有个人凭据的值不会回显，以 {SECRET_MASK} 显示时表示“保持原值”，清空即删除该项。
+        仅支持远程 HTTP 服务器（Streamable HTTP）。
       </p>
 
       {listError ? <div className="error-banner">{listError}</div> : null}
@@ -181,17 +158,21 @@ export function McpServersSection() {
                 </div>
               </div>
               <div className="mcp-row-actions">
-                <button
-                  className="btn btn-ghost"
-                  onClick={() => {
-                    void toggleEnabled(server)
-                  }}
-                >
-                  {server.enabled ? '停用' : '启用'}
-                </button>
-                <button className="btn btn-ghost" onClick={() => startEdit(server)}>
-                  编辑
-                </button>
+                {server.status !== 'unsupported' ? (
+                  <>
+                    <button
+                      className="btn btn-ghost"
+                      onClick={() => {
+                        void toggleEnabled(server)
+                      }}
+                    >
+                      {server.enabled ? '停用' : '启用'}
+                    </button>
+                    <button className="btn btn-ghost" onClick={() => startEdit(server)}>
+                      编辑
+                    </button>
+                  </>
+                ) : null}
                 {deleteArmed === server.name ? (
                   <button className="btn btn-danger" onClick={() => void remove(server.name)}>
                     确认删除
@@ -227,70 +208,22 @@ export function McpServersSection() {
           </div>
 
           <div className="dialog-field">
-            <label className="field-label" htmlFor="mcp-transport">
-              类型
+            <label className="field-label" htmlFor="mcp-url">
+              URL
             </label>
-            <select
-              id="mcp-transport"
+            <input
+              id="mcp-url"
               className="input"
-              value={editor.transport}
-              onChange={(e) => setEditor({ ...editor, transport: e.target.value as McpTransport })}
-            >
-              <option value="stdio">stdio（本地命令）</option>
-              <option value="http">http（远程 Streamable HTTP）</option>
-            </select>
+              value={editor.url}
+              placeholder="https://example.com/mcp"
+              onChange={(e) => setEditor({ ...editor, url: e.target.value })}
+            />
           </div>
-
-          {editor.transport === 'stdio' ? (
-            <>
-              <div className="dialog-field">
-                <label className="field-label" htmlFor="mcp-command">
-                  命令
-                </label>
-                <input
-                  id="mcp-command"
-                  className="input"
-                  value={editor.command}
-                  placeholder="npx"
-                  onChange={(e) => setEditor({ ...editor, command: e.target.value })}
-                />
-              </div>
-              <div className="dialog-field">
-                <label className="field-label" htmlFor="mcp-args">
-                  参数（每行一个）
-                </label>
-                <textarea
-                  id="mcp-args"
-                  className="input textarea"
-                  rows={3}
-                  value={editor.argsText}
-                  placeholder={'-y\n@playwright/mcp@latest'}
-                  onChange={(e) => setEditor({ ...editor, argsText: e.target.value })}
-                />
-              </div>
-              <KvEditor title="环境变量" rows={editor.envRows} onChange={(envRows) => setEditor({ ...editor, envRows })} />
-            </>
-          ) : (
-            <>
-              <div className="dialog-field">
-                <label className="field-label" htmlFor="mcp-url">
-                  URL
-                </label>
-                <input
-                  id="mcp-url"
-                  className="input"
-                  value={editor.url}
-                  placeholder="https://example.com/mcp"
-                  onChange={(e) => setEditor({ ...editor, url: e.target.value })}
-                />
-              </div>
-              <KvEditor
-                title="请求头（凭据放这里）"
-                rows={editor.headerRows}
-                onChange={(headerRows) => setEditor({ ...editor, headerRows })}
-              />
-            </>
-          )}
+          <KvEditor
+            title="请求头（凭据放这里）"
+            rows={editor.headerRows}
+            onChange={(headerRows) => setEditor({ ...editor, headerRows })}
+          />
 
           <label className="mcp-enabled">
             <input
@@ -332,6 +265,8 @@ function statusLabel(status: McpServerResponse['status']): string {
       return '未连接'
     case 'disabled':
       return '已停用'
+    case 'unsupported':
+      return '不再支持 · 请删除'
     default:
       return '待连接'
   }

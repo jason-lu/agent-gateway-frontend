@@ -185,9 +185,10 @@ export interface LlmModelCatalog {
 /** Secrets are masked server-side; the mask value means "keep what is stored". */
 export const SECRET_MASK = '••••••••'
 
+/** Only 'http' can be saved; 'stdio' still appears on old entries, which can only be deleted. */
 export type McpTransport = 'stdio' | 'http'
 
-export type McpServerStatus = 'connected' | 'no_tools' | 'disconnected' | 'disabled' | 'unknown'
+export type McpServerStatus = 'connected' | 'no_tools' | 'disconnected' | 'disabled' | 'unsupported' | 'unknown'
 
 export interface McpServerResponse {
   name: string
@@ -203,12 +204,11 @@ export interface McpServerResponse {
 
 export interface McpServerRequest {
   name: string
-  transport: McpTransport
-  command?: string | null
-  args?: string[]
-  env?: Record<string, string>
-  url?: string | null
-  headers?: Record<string, string>
+  transport: 'http'
+  url: string
+  /** The API requires both maps; env has no meaning for http servers. */
+  env: Record<string, string>
+  headers: Record<string, string>
   enabled: boolean
 }
 

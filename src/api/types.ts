@@ -202,6 +202,28 @@ export interface McpServerResponse {
   status: McpServerStatus
 }
 
+/** One tool call waiting for the user's consent (SSE `permission` event). */
+export interface PermissionCall {
+  id: string
+  name: string
+  /** Absent for a delegation to a sub-agent. */
+  server?: string
+  tool?: string
+  /** The complete arguments as JSON text. */
+  arguments: string
+  alwaysOffered: boolean
+}
+
+export type PermissionChoice = 'once' | 'always' | 'deny'
+
+/** An "always allow" the caller gave earlier. */
+export interface ToolGrant {
+  scope: 'own' | 'shared'
+  server: string
+  tool: string
+  createdAt: string
+}
+
 export interface McpServerRequest {
   name: string
   transport: 'http'

@@ -1,5 +1,5 @@
 import { fetchWithAuth } from './client'
-import type { TokenUsage } from './types'
+import type { PermissionCall, TokenUsage } from './types'
 
 export type SseEvent =
   | { type: 'delta'; text: string }
@@ -17,6 +17,13 @@ export type SseEvent =
       /** Set when a sub-agent made the call (absent for the main chat's own tools). */
       agentId?: string
       runId?: string
+    }
+  | {
+      /** The turn waits for the user's consent; nothing runs until it is answered. */
+      type: 'permission'
+      requestId: string
+      calls: PermissionCall[]
+      timeoutSeconds: number
     }
   | {
       /** A sub-agent delegation started or finished. */
@@ -118,6 +125,20 @@ export async function streamChat(
         error: data.error === true,
         agentId: typeof data.agentId === 'string' ? data.agentId : undefined,
         runId: typeof data.runId === 'string' ? data.runId : undefined,
+      })
+    } else if (event === 'permission' && typeof data.requestId === 'string' && Array.isArray(data.calls)) {
+      onEvent({
+        type: 'permission',
+        requestId: data.requestId,
+        calls: (data.calls as Record<string, unknown>[]).map((call) => ({
+          id: String(call.id ?? ''),
+          name: String(call.name ?? ''),
+          server: typeof call.server === 'string' ? call.server : undefined,
+          tool: typeof call.tool === 'string' ? call.tool : undefined,
+          arguments: typeof call.arguments === 'string' ? call.arguments : '',
+          alwaysOffered: call.alwaysOffered === true,
+        })),
+        timeoutSeconds: typeof data.timeoutSeconds === 'number' ? data.timeoutSeconds : 300,
       })
     } else if (event === 'agent' && typeof data.runId === 'string' && typeof data.agentId === 'string') {
       onEvent({

@@ -23,7 +23,7 @@ export interface UiAgentRun {
 }
 
 /** Orchestrator tools named `delegate_<agentId>` start a sub-agent run. */
-const DELEGATE_PREFIX = 'delegate_'
+export const DELEGATE_PREFIX = 'delegate_'
 
 /**
  * Live tool-call rows for one assistant turn: name + status at a glance, with
@@ -137,7 +137,7 @@ function oneLine(text: string): string {
   return flat.length > 60 ? `${flat.slice(0, 60)}…` : flat
 }
 
-function prettyJson(raw: string): string {
+export function prettyJson(raw: string): string {
   try {
     return JSON.stringify(JSON.parse(raw), null, 2)
   } catch {

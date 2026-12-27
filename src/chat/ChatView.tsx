@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { streamChat, type SseEvent } from '../api/sse'
-import type { HistoryMessage, LlmModelChoice, SessionResponse } from '../api/types'
+import type { HistoryMessage, LlmModelChoice, PermissionChoice, SessionResponse } from '../api/types'
 import { MessageContent } from './MessageContent'
 import { ToolCallList, type UiAgentRun, type UiToolCall } from './ToolCallList'
+import { PermissionPrompt, type UiPermission } from './PermissionPrompt'
 import { ContextPanel } from './ContextPanel'
 import { AuthImage } from './AuthImage'
 import { ImageLightbox } from './ImageLightbox'
@@ -61,6 +62,28 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
   // Source of the image opened in the fullscreen preview, if any.
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  // The tool calls the running turn waits on, if any. The ref serves the callbacks.
+  const [permission, setPermission] = useState<UiPermission | null>(null)
+  const permissionRef = useRef<UiPermission | null>(null)
+  const showPermission = useCallback((next: UiPermission | null) => {
+    permissionRef.current = next
+    setPermission(next)
+  }, [])
+
+  /**
+   * Leaving a waiting turn: say no, or the server only notices the closed connection
+   * at its next keep-alive and holds the session until then.
+   */
+  const dropPermission = useCallback(() => {
+    const waiting = permissionRef.current
+    if (!waiting) return
+    showPermission(null)
+    const choices = Object.fromEntries(waiting.calls.map((c) => [c.id, 'deny' as const]))
+    api.answerPermission(waiting.sessionId, waiting.requestId, choices).catch(() => {
+      // Already answered or expired: nothing is waiting any more.
+    })
+  }, [showPermission])
+
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -98,6 +121,7 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
     setAttachments([])
     abortRef.current?.abort()
     abortRef.current = null
+    dropPermission()
     setSending(false)
 
     api
@@ -132,13 +156,13 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
       cancelled = true
     }
     // onTitleHint / onMessageCount are stable callbacks from the parent.
-  }, [session.id, onTitleHint, onMessageCount])
+  }, [session.id, onTitleHint, onMessageCount, dropPermission])
 
   // Keep the transcript pinned to the bottom while streaming.
   useEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages])
+  }, [messages, permission])
 
   // Grow the composer with the draft so multi-line input stays visible.
   useEffect(() => {
@@ -151,7 +175,16 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
   const stop = useCallback(() => {
     abortRef.current?.abort()
     abortRef.current = null
-  }, [])
+    dropPermission()
+  }, [dropPermission])
+
+  const answerPermission = useCallback(
+    async (waiting: UiPermission, choices: Record<string, PermissionChoice>) => {
+      await api.answerPermission(waiting.sessionId, waiting.requestId, choices)
+      if (permissionRef.current === waiting) showPermission(null)
+    },
+    [showPermission],
+  )
 
   /**
    * Forks a new session through the message at {@code index} (history order,
@@ -285,6 +318,19 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
       })
 
     const handleEvent = (event: SseEvent) => {
+      // The user switched sessions: a late event must not touch the new one.
+      if (controller.signal.aborted) return
+      if (event.type === 'permission') {
+        showPermission({
+          sessionId: session.id,
+          requestId: event.requestId,
+          calls: event.calls,
+          expiresAt: Date.now() + event.timeoutSeconds * 1000,
+        })
+        return
+      }
+      // Anything else means the turn went on: answered, or the time ran out.
+      if (permissionRef.current) showPermission(null)
       if (event.type === 'delta') {
         acc += event.text
         patchAssistant({ content: acc })
@@ -354,12 +400,13 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
         patchAssistant({ content: `请求失败：${message}`, streaming: false, error: true })
       }
     } finally {
+      if (permissionRef.current && !controller.signal.aborted) showPermission(null)
       abortRef.current = null
       setSending(false)
       setStatsVersion((v) => v + 1)
       textareaRef.current?.focus()
     }
-  }, [sending, session.id, messages.length, onMessageCount, choice])
+  }, [sending, session.id, messages.length, onMessageCount, choice, showPermission])
 
   const send = useCallback(() => {
     const content = input.trim()
@@ -445,7 +492,9 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
                 <div className="msg-body">
                   <div className="msg-head">
                     <span className="msg-author">{m.role === 'user' ? '你' : 'Agent'}</span>
-                    {m.streaming ? <span className="msg-time">正在生成</span> : null}
+                    {m.streaming ? (
+                      <span className="msg-time">{permission ? '等待你的确认' : '正在生成'}</span>
+                    ) : null}
                     {!m.streaming && !sending && !loading ? (
                       <button
                         type="button"
@@ -462,6 +511,13 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
                     <>
                       {m.tools?.length ? <ToolCallList tools={m.tools} agents={m.agents} /> : null}
                       <MessageContent text={m.content} streaming={m.streaming} />
+                      {m.streaming && permission ? (
+                        <PermissionPrompt
+                          key={permission.requestId}
+                          permission={permission}
+                          onAnswer={answerPermission}
+                        />
+                      ) : null}
                     </>
                   ) : (
                     <div className="msg-text">

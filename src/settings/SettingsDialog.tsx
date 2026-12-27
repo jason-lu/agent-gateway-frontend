@@ -3,14 +3,15 @@ import { ChangePasswordSection } from './ChangePasswordSection'
 import { McpServersSection } from './McpServersSection'
 import { MemorySection } from './MemorySection'
 import { ToolEnvSection } from './ToolEnvSection'
+import { ToolGrantsSection } from './ToolGrantsSection'
 
 interface SettingsDialogProps {
   onClose: () => void
 }
 
-type SettingsTab = 'mcp' | 'toolenv' | 'memory' | 'security'
+type SettingsTab = 'mcp' | 'grants' | 'toolenv' | 'memory' | 'security'
 
-/** Account settings: personal MCP servers, tool credentials and password management. */
+/** Account settings: personal MCP servers, tool permissions, tool credentials and password management. */
 export function SettingsDialog({ onClose }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>('mcp')
 
@@ -49,6 +50,14 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
           </button>
           <button
             role="tab"
+            aria-selected={tab === 'grants'}
+            className={tab === 'grants' ? 'active' : ''}
+            onClick={() => setTab('grants')}
+          >
+            工具授权
+          </button>
+          <button
+            role="tab"
             aria-selected={tab === 'toolenv'}
             className={tab === 'toolenv' ? 'active' : ''}
             onClick={() => setTab('toolenv')}
@@ -75,6 +84,8 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
 
         {tab === 'mcp' ? (
           <McpServersSection />
+        ) : tab === 'grants' ? (
+          <ToolGrantsSection />
         ) : tab === 'toolenv' ? (
           <ToolEnvSection />
         ) : tab === 'memory' ? (

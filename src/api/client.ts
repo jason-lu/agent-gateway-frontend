@@ -22,6 +22,7 @@ import type {
   McpServerRequest,
   McpServerResponse,
   MessageResponse,
+  PermissionChoice,
   MemoryListResponse,
   MemoryUpdateBody,
   ProfileBody,
@@ -31,6 +32,7 @@ import type {
   RegisterRequest,
   ResetPasswordRequest,
   SessionResponse,
+  ToolGrant,
   UsageGranularity,
   UsageStatsResponse,
   UsageUserSummary,
@@ -217,6 +219,22 @@ export const api = {
     request<MessageResponse>(`/api/v1/sessions/${id}/messages`, {
       method: 'POST',
       body: JSON.stringify({ content, images }),
+    }),
+
+  /** Answers a `permission` event of the running stream: one choice per call id. */
+  answerPermission: (sessionId: string, requestId: string, choices: Record<string, PermissionChoice>) =>
+    request<void>(`/api/v1/sessions/${sessionId}/permissions/${requestId}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        decisions: Object.entries(choices).map(([callId, decision]) => ({ callId, decision })),
+      }),
+    }),
+
+  listToolGrants: () => request<ToolGrant[]>('/api/v1/settings/tool-permissions'),
+
+  revokeToolGrant: ({ scope, server, tool }: ToolGrant) =>
+    request<void>(`/api/v1/settings/tool-permissions?${new URLSearchParams({ scope, server, tool })}`, {
+      method: 'DELETE',
     }),
 
   adminUsers: () => request<AdminUserResponse[]>('/api/v1/admin/users'),

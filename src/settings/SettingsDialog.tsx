@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { api } from '../api/client'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { McpServersSection } from './McpServersSection'
 import { MemorySection } from './MemorySection'
+import { SandboxSection } from './SandboxSection'
 import { ToolEnvSection } from './ToolEnvSection'
 import { ToolGrantsSection } from './ToolGrantsSection'
 
@@ -9,11 +11,20 @@ interface SettingsDialogProps {
   onClose: () => void
 }
 
-type SettingsTab = 'mcp' | 'grants' | 'toolenv' | 'memory' | 'security'
+type SettingsTab = 'mcp' | 'sandbox' | 'grants' | 'toolenv' | 'memory' | 'security'
 
-/** Account settings: personal MCP servers, tool permissions, tool credentials and password management. */
+/** Account settings: personal MCP servers, shell sandbox, tool permissions, tool credentials and password management. */
 export function SettingsDialog({ onClose }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>('mcp')
+  // Not every deployment lets users switch their sandbox; older gateways don't know it at all.
+  const [hasSandbox, setHasSandbox] = useState(false)
+
+  useEffect(() => {
+    api
+      .sandbox()
+      .then((status) => setHasSandbox(status.available))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -48,6 +59,16 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
           >
             MCP 服务器
           </button>
+          {hasSandbox ? (
+            <button
+              role="tab"
+              aria-selected={tab === 'sandbox'}
+              className={tab === 'sandbox' ? 'active' : ''}
+              onClick={() => setTab('sandbox')}
+            >
+              Shell 沙箱
+            </button>
+          ) : null}
           <button
             role="tab"
             aria-selected={tab === 'grants'}
@@ -84,6 +105,8 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
 
         {tab === 'mcp' ? (
           <McpServersSection />
+        ) : tab === 'sandbox' ? (
+          <SandboxSection />
         ) : tab === 'grants' ? (
           <ToolGrantsSection />
         ) : tab === 'toolenv' ? (

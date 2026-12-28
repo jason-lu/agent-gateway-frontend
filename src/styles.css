@@ -477,6 +477,7 @@ a {
 
 .settings-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 3px;
   margin-bottom: 18px;
@@ -486,7 +487,8 @@ a {
 }
 
 .settings-tabs button {
-  flex: 1;
+  flex: 1 0 auto;
+  white-space: nowrap;
   padding: 7px 12px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
@@ -1302,6 +1304,10 @@ a {
   line-height: 1.7;
 }
 
+.chat-empty .chat-empty-hint {
+  margin-top: 12px;
+}
+
 /* message */
 
 .msg {
@@ -1600,6 +1606,15 @@ a {
   gap: 8px;
   margin-top: 8px;
   color: var(--danger);
+}
+
+.sandbox-text {
+  margin: 6px 0 10px;
+  color: var(--muted);
+}
+
+.sandbox-text:last-child {
+  margin-bottom: 0;
 }
 
 /* sub-agent activity nested under its delegate_<id> tool row */

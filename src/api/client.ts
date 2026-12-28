@@ -32,6 +32,7 @@ import type {
   RegisterRequest,
   ResetPasswordRequest,
   SessionResponse,
+  SandboxStatus,
   ToolGrant,
   UsageGranularity,
   UsageStatsResponse,
@@ -236,6 +237,15 @@ export const api = {
     request<void>(`/api/v1/settings/tool-permissions?${new URLSearchParams({ scope, server, tool })}`, {
       method: 'DELETE',
     }),
+
+  sandbox: () => request<SandboxStatus>('/api/v1/settings/sandbox'),
+
+  /** Starts the change; the state is `pending` until it is done. */
+  setSandbox: (enabled: boolean) =>
+    request<SandboxStatus>('/api/v1/settings/sandbox', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+
+  /** Turns the sandbox off and deletes the files in it. */
+  deleteSandbox: () => request<SandboxStatus>('/api/v1/settings/sandbox', { method: 'DELETE' }),
 
   adminUsers: () => request<AdminUserResponse[]>('/api/v1/admin/users'),
 

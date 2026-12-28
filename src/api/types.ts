@@ -224,6 +224,19 @@ export interface ToolGrant {
   createdAt: string
 }
 
+/** The caller's own shell sandbox. */
+export interface SandboxStatus {
+  /** False when this deployment has no switch for users. */
+  available: boolean
+  state: 'off' | 'pending' | 'on'
+  /** Off, and every sandbox is taken. */
+  full: boolean
+  /** The caller has files in a sandbox, also while it is off. */
+  files: boolean
+  /** Why the last change failed. */
+  error: 'full' | 'disk' | 'failed' | 'timeout' | null
+}
+
 export interface McpServerRequest {
   name: string
   transport: 'http'

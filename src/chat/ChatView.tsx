@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { streamChat, type SseEvent } from '../api/sse'
-import type { HistoryMessage, LlmModelChoice, PermissionChoice, SessionResponse } from '../api/types'
+import type { HistoryMessage, LlmModelChoice, PermissionChoice, SandboxStatus, SessionResponse } from '../api/types'
 import { MessageContent } from './MessageContent'
 import { ToolCallList, type UiAgentRun, type UiToolCall } from './ToolCallList'
 import { PermissionPrompt, type UiPermission } from './PermissionPrompt'
+import { offersSandbox, SandboxCard } from './SandboxCard'
 import { ContextPanel } from './ContextPanel'
 import { AuthImage } from './AuthImage'
 import { ImageLightbox } from './ImageLightbox'
@@ -83,6 +84,17 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
       // Already answered or expired: nothing is waiting any more.
     })
   }, [showPermission])
+
+  // For the hint on the empty screen, so users learn that the assistant can run code.
+  const [sandbox, setSandbox] = useState<SandboxStatus | null>(null)
+  useEffect(() => {
+    api
+      .sandbox()
+      .then(setSandbox)
+      .catch(() => {
+        // Only a hint; older gateways don't have it.
+      })
+  }, [session.id])
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -483,6 +495,13 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
             <p>
               这条会话还没有任何消息。下面输入你的第一句话，回复会以流式方式实时渲染。
             </p>
+            {sandbox?.available ? (
+              <p className="chat-empty-hint">
+                {sandbox.state === 'on'
+                  ? '你的 Shell 沙箱已开启，可以直接让助手运行命令或代码。'
+                  : '助手还能运行命令和代码：在 设置 → Shell 沙箱 中开启。'}
+              </p>
+            ) : null}
           </div>
         ) : (
           <div className="chat-inner">
@@ -516,6 +535,15 @@ export function ChatView({ session, onTitleHint, onMessageCount, onBranched }: C
                           key={permission.requestId}
                           permission={permission}
                           onAnswer={answerPermission}
+                        />
+                      ) : null}
+                      {!m.streaming && offersSandbox(m.tools) ? (
+                        <SandboxCard
+                          onContinue={
+                            i === messages.length - 1 && !sending
+                              ? () => void sendContent('沙箱已开启，请继续刚才的任务。', [])
+                              : undefined
+                          }
                         />
                       ) : null}
                     </>

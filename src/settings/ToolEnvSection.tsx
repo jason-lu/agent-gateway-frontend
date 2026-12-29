@@ -74,9 +74,10 @@ export function ToolEnvSection() {
   return (
     <div className="settings-pane">
       <p className="dialog-sub">
-        绑定 GH_TOKEN 后会自动获得你自己的 GitHub MCP 工具——共享的 GitHub 连接已下线，
-        每个人用自己的 token 访问自己的仓库。凭据只对你自己的账号生效，也不会回显到页面。
-        命令执行功能已暂时下线，GH_TOKEN / GITHUB_TOKEN 以外的凭据目前不会被使用。
+        绑定 GH_TOKEN 或 GITHUB_TOKEN 后，助手可用你的账号访问 GitHub MCP。
+        连接内置 Shell 沙箱后，还可克隆仓库、拉取更新，并按你的要求推送提交。
+        如果你自行配置了名为 github 或 sandbox 的 MCP 服务器，内置的仓库同步工具将不可用。
+        令牌不会传入沙箱。其他凭据目前仅保存，暂不使用。
       </p>
 
       {listError ? <div className="error-banner">{listError}</div> : null}
